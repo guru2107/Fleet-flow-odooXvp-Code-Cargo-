@@ -23,7 +23,7 @@ export function TripsPage() {
   const [formError, setFormError] = useState<string>('')
 
   const { data: tripsData, isLoading: tripsLoading } = useTrips({
-    status: statusFilter || undefined,
+    status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined,
   })
   const { data: vehiclesData } = useVehicles({ status: 'available' })
   const { data: driversData } = useDrivers({ license_valid: true })
@@ -124,7 +124,7 @@ export function TripsPage() {
               <SelectValue placeholder="All Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Status</SelectItem>
+              <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="draft">Draft</SelectItem>
               <SelectItem value="dispatched">Dispatched</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>

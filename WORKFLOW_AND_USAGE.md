@@ -1,3 +1,202 @@
+# FleetFlow — Overview & Usage
+
+FleetFlow is a **Fleet & Logistics Management System**. You manage **vehicles**, **drivers**, **trips**, **maintenance**, and **expenses** in one place.
+This document explains what the app does, how the data fits together, and how to use each screen.
+
+---
+
+## 1. What the project is
+
+- **Frontend:** React + TypeScript + Vite  
+  - Dev URL: `http://localhost:5173`
+- **Backend:** FastAPI (Python) with PostgreSQL  
+  - Dev URL: `http://localhost:8000`
+- **Flow (very high level):**
+  1. You log in.
+  2. You see a dashboard.
+  3. You manage vehicles, drivers, trips, maintenance, and expenses.
+
+---
+
+## 2. User roles
+
+When you create a user, the **role** must be one of:
+
+- `fleet_manager`
+- `dispatcher`
+- `safety_officer`
+- `financial_analyst`
+
+Example request body for **POST `/api/auth/register`**:
+
+```json
+{
+  "email": "admin@fleetflow.com",
+  "password": "Admin123!",
+  "full_name": "Admin User",
+  "role": "fleet_manager"
+}
+```
+
+> **Note:** There is no `admin` role. Use one of the four values above.
+
+---
+
+## 3. How the data is connected
+
+- **Vehicles**
+  - Basic information about each truck/van/car.
+  - Has status (available, on_trip, in_shop, out_of_service, etc.).
+  - Has capacity, odometer, region, etc.
+
+- **Drivers**
+  - People who drive the vehicles.
+  - Have license number, category, expiry date, status.
+
+- **Trips**
+  - Connect one **vehicle** and one **driver**.
+  - Have origin, destination, cargo weight, times, odometer readings, status.
+  - Status examples: draft → dispatched → in_progress → completed / cancelled.
+
+- **Maintenance**
+  - Logged **per vehicle**.
+  - Contains service type, description, date, odometer, cost, etc.
+
+- **Expenses**
+  - Logged **per vehicle**, optionally **per trip**.
+  - Contains type (fuel, tolls, etc.), amount, date, and optional fuel liters / odometer.
+
+Visually:
+
+```
+Vehicle ─────┐
+             ├── Trip ──── (optionally) ──► Expenses
+Driver  ─────┘
+
+Vehicle ─────────────────────────────────► Maintenance
+```
+
+---
+
+## 4. Screens and what they do
+
+### 4.1 Login
+
+- **Path:** `/login`
+- **Purpose:** Enter email + password to get a JWT and start a session.
+- **Notes:**
+  - You must first create a user via **POST `/api/auth/register`** (see Section 2).
+  - On success, token and user info are saved to `localStorage`.
+
+### 4.2 Dashboard
+
+- **Path:** `/`
+- **Purpose:** High-level KPIs and alerts:
+  - Total / available vehicles.
+  - Active / pending trips.
+  - Total / available drivers.
+  - Maintenance and license expiry alerts.
+- **When to use:** As a “command center” before deciding what to do next.
+
+### 4.3 Vehicles
+
+- **Path:** `/vehicles`
+- **You can:**
+  - Add new vehicles (name, license plate, type, capacity, odometer, region, etc.).
+  - Edit or delete existing vehicles.
+  - Change status (available, on_trip, in_shop, out_of_service, ...).
+  - Filter by status and type.
+- **Why it matters:** Trips can only use vehicles that exist and are in the right status (typically `available`).
+
+### 4.4 Drivers
+
+- **Path:** `/drivers`
+- **You can:**
+  - Add drivers (name, license, expiry, phone, email, status).
+  - Edit or delete drivers.
+- **Why it matters:** Trips can only use drivers that exist and have appropriate status and license.
+
+### 4.5 Trips
+
+- **Path:** `/trips`
+- **Core workflow:**
+  1. **Create trip**  
+     - Select a **vehicle** (usually `available`).  
+     - Select a **driver** (valid and available).  
+     - Set origin, destination, cargo weight, time details, etc.  
+     - Cargo weight must be ≤ vehicle `max_capacity_kg`.
+  2. **Dispatch**  
+     - Change trip status from `draft` → `dispatched`.  
+     - Vehicle and driver become “on trip”.
+  3. **Complete**  
+     - Enter end odometer and finalize.  
+     - Trip becomes `completed`; vehicle returns to available.
+  4. **Cancel**  
+     - Use if the trip will not be executed.
+
+### 4.6 Maintenance
+
+- **Path:** `/maintenance`
+- **You can:**
+  - Record services done on a vehicle (type, description, date, odometer, cost, next service date, who did it).
+- **Why it matters:** Gives a history of work per vehicle and can trigger maintenance alerts.
+
+### 4.7 Expenses
+
+- **Path:** `/expenses`
+- **You can:**
+  - Record costs for a vehicle, optionally linked to a trip.
+  - Examples: fuel, tolls, parking, repairs, other.
+- **Why it matters:** Lets you see cost per vehicle and per trip.
+
+### 4.8 Analytics
+
+- **Path:** `/analytics`
+- **You see:**
+  - Charts and summaries using data from trips, maintenance, and expenses.
+- **Why it matters:** Helps understand utilization and cost trends over time.
+
+---
+
+## 5. Typical “first use” sequence
+
+This is the recommended high-level order when you use FleetFlow for the first time:
+
+1. **Create a user** via **POST `/api/auth/register`** in `http://localhost:8000/docs`.  
+   - Use a valid role like `fleet_manager`.
+2. **Log in** at `http://localhost:5173/login`.
+3. **Vehicles:** Add at least one vehicle (status: `available`).
+4. **Drivers:** Add at least one driver (valid license, status such as `off_duty`).
+5. **Trips:** Create a trip (select that vehicle + driver, set origin/destination/cargo).
+6. **Dispatch** the trip, then **Complete** it with the end odometer.
+7. **Maintenance / Expenses:** Log any work or costs for that vehicle or trip.
+8. **Analytics:** Open analytics to see how data is summarized.
+
+For a detailed, command-by-command setup (Python, Node, npm, etc.), see `STEP_BY_STEP.md`.
+
+---
+
+## 6. Technical request flow (for developers)
+
+1. **Frontend (React)**  
+   - The UI uses hooks (e.g. `useCreateTrip`) and an API client to call endpoints like `POST /api/trips`.  
+   - The JWT from login is added as `Authorization: Bearer <token>`.
+
+2. **Vite dev server**  
+   - In development, Vite proxies `/api` requests to `http://localhost:8000`.  
+   - Example: `POST http://localhost:5173/api/trips` → proxied to `POST http://localhost:8000/api/trips`.
+
+3. **Backend (FastAPI)**  
+   - Validates the JWT token.  
+   - Runs the corresponding route (e.g. create trip, list vehicles, etc.).  
+   - Uses `asyncpg` to read/write data in PostgreSQL.
+
+4. **Response back to frontend**  
+   - JSON response is returned.  
+   - React Query (or similar) updates caches and the UI.
+
+This is all you need to understand how FleetFlow works from both a user and developer point of view.
+
 # FleetFlow — Workflow & How to Use
 
 FleetFlow is a **Fleet & Logistics Management System**. You manage **vehicles**, **drivers**, **trips**, **maintenance**, and **expenses** from one place. This guide explains how the app works and how to use it.
@@ -36,7 +235,7 @@ FleetFlow is a **Fleet & Logistics Management System**. You manage **vehicles**,
      "email": "admin@fleetflow.com",
      "password": "Admin123!",
      "full_name": "Admin User",
-     "role": "admin"
+     "role": "fleet_manager"
    }
    ```
    Then log in at http://localhost:5173/login with that **email** and **password**.

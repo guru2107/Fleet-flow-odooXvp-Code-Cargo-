@@ -20,7 +20,7 @@ export function MaintenancePage() {
   const [formData, setFormData] = useState<Partial<MaintenanceCreate>>({})
 
   const { data, isLoading } = useMaintenance({
-    vehicle_id: vehicleFilter || undefined,
+    vehicle_id: vehicleFilter && vehicleFilter !== 'all' ? vehicleFilter : undefined,
   })
   const { data: vehiclesData } = useVehicles()
   const createMutation = useCreateMaintenance()
@@ -72,7 +72,7 @@ export function MaintenancePage() {
               <SelectValue placeholder="All Vehicles" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Vehicles</SelectItem>
+              <SelectItem value="all">All Vehicles</SelectItem>
               {vehiclesData?.vehicles.map((vehicle) => (
                 <SelectItem key={vehicle.id} value={vehicle.id}>
                   {vehicle.name} ({vehicle.license_plate})

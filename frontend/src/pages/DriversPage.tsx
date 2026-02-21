@@ -20,7 +20,7 @@ export function DriversPage() {
   const [formData, setFormData] = useState<Partial<DriverCreate>>({})
 
   const { data, isLoading } = useDrivers({
-    status: statusFilter || undefined,
+    status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined,
   })
   const createMutation = useCreateDriver()
   const updateMutation = useUpdateDriver()
@@ -110,7 +110,7 @@ export function DriversPage() {
               <SelectValue placeholder="All Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Status</SelectItem>
+              <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="on_duty">On Duty</SelectItem>
               <SelectItem value="off_duty">Off Duty</SelectItem>
               <SelectItem value="on_trip">On Trip</SelectItem>

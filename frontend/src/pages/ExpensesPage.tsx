@@ -21,11 +21,11 @@ export function ExpensesPage() {
   const [formData, setFormData] = useState<Partial<ExpenseCreate>>({})
 
   const { data, isLoading } = useExpenses({
-    vehicle_id: vehicleFilter || undefined,
-    expense_type: typeFilter || undefined,
+    vehicle_id: vehicleFilter && vehicleFilter !== 'all' ? vehicleFilter : undefined,
+    expense_type: typeFilter && typeFilter !== 'all' ? typeFilter : undefined,
   })
   const { data: vehiclesData } = useVehicles()
-  const { data: costSummary } = useVehicleCostSummary(vehicleFilter)
+  const { data: costSummary } = useVehicleCostSummary(vehicleFilter && vehicleFilter !== 'all' ? vehicleFilter : '')
   const createMutation = useCreateExpense()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -104,7 +104,7 @@ export function ExpensesPage() {
               <SelectValue placeholder="All Vehicles" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Vehicles</SelectItem>
+              <SelectItem value="all">All Vehicles</SelectItem>
               {vehiclesData?.vehicles.map((vehicle) => (
                 <SelectItem key={vehicle.id} value={vehicle.id}>
                   {vehicle.name} ({vehicle.license_plate})
@@ -117,7 +117,7 @@ export function ExpensesPage() {
               <SelectValue placeholder="All Types" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Types</SelectItem>
+              <SelectItem value="all">All Types</SelectItem>
               {EXPENSE_TYPES.map((type) => (
                 <SelectItem key={type.value} value={type.value}>
                   {type.label}

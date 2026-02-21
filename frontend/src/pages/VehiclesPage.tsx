@@ -20,9 +20,9 @@ export function VehiclesPage() {
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null)
   const [formData, setFormData] = useState<Partial<VehicleCreate>>({})
 
-  const { data, isLoading } = useVehicles({
-    status: statusFilter || undefined,
-    vehicle_type: typeFilter || undefined,
+  const { data, isLoading, isError, error, refetch } = useVehicles({
+    status: statusFilter && statusFilter !== 'all' ? statusFilter : undefined,
+    vehicle_type: typeFilter && typeFilter !== 'all' ? typeFilter : undefined,
   })
   const createMutation = useCreateVehicle()
   const updateMutation = useUpdateVehicle()
@@ -88,6 +88,24 @@ export function VehiclesPage() {
     return <PageLoader />
   }
 
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">Vehicle Registry</h1>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-destructive mb-4">
+              Failed to load vehicles. {(error as Error)?.message || 'Please check your connection and try again.'}
+            </p>
+            <Button onClick={() => refetch()}>Retry</Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const vehicles = data?.vehicles ?? []
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -113,7 +131,7 @@ export function VehiclesPage() {
               <SelectValue placeholder="All Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Status</SelectItem>
+              <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="available">Available</SelectItem>
               <SelectItem value="on_trip">On Trip</SelectItem>
               <SelectItem value="in_shop">In Shop</SelectItem>
@@ -125,7 +143,7 @@ export function VehiclesPage() {
               <SelectValue placeholder="All Types" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All Types</SelectItem>
+              <SelectItem value="all">All Types</SelectItem>
               {VEHICLE_TYPES.map((type) => (
                 <SelectItem key={type.value} value={type.value}>
                   {type.label}
@@ -139,7 +157,7 @@ export function VehiclesPage() {
       {/* Vehicles Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Vehicles ({data?.total || 0})</CardTitle>
+          <CardTitle>Vehicles ({data?.total ?? 0})</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
@@ -156,7 +174,7 @@ export function VehiclesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data?.vehicles.map((vehicle) => (
+              {vehicles.map((vehicle) => (
                 <TableRow key={vehicle.id}>
                   <TableCell className="font-medium">{vehicle.name}</TableCell>
                   <TableCell>{vehicle.license_plate}</TableCell>
@@ -207,7 +225,7 @@ export function VehiclesPage() {
                   </TableCell>
                 </TableRow>
               ))}
-              {data?.vehicles.length === 0 && (
+              {vehicles.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} className="text-center text-muted-foreground">
                     No vehicles found
