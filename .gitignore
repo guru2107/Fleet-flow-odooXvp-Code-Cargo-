@@ -1,0 +1,20 @@
+# Backend (Python)
+__pycache__
+*.py[cod]
+*$py.class
+.env
+.venv
+venv
+*.egg-info
+.pytest_cache
+.coverage
+htmlcov
+
+# Frontend (handled by frontend/.gitignore too)
+node_modules
+dist
+
+# OS & IDE
+.DS_Store
+.idea
+.vscode
