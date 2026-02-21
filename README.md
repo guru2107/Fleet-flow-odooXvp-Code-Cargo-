@@ -31,7 +31,7 @@ Example request body for **POST `/api/auth/register`**:
 
 ```json
 {
-  "email": "admin@fleetflow.com",
+  "email": "codecargo@fleetflow.com",
   "password": "Admin123!",
   "full_name": "Admin User",
   "role": "fleet_manager"
